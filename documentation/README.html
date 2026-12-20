@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>feedaty - README</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --text: #1f2933;
+            --muted: #5f6b7a;
+            --border: #d8dee6;
+            --panel: #f6f8fa;
+            --accent: #0b7285;
+        }
+        body {
+            margin: 0;
+            background: #fff;
+            color: var(--text);
+            font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+        }
+        main {
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 32px 24px 56px;
+        }
+        h1, h2, h3, h4 {
+            line-height: 1.25;
+            margin: 1.8em 0 .6em;
+        }
+        h1 {
+            margin-top: 0;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+            font-size: 2rem;
+        }
+        h2 {
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+            font-size: 1.45rem;
+        }
+        h3 {
+            font-size: 1.18rem;
+        }
+        p {
+            margin: .7em 0;
+        }
+        a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        blockquote {
+            margin: 1em 0;
+            padding: .7em 1em;
+            color: var(--muted);
+            border-left: 4px solid var(--border);
+            background: var(--panel);
+        }
+        code {
+            padding: .15em .35em;
+            border-radius: 4px;
+            background: var(--panel);
+            font-family: Consolas, Monaco, "Courier New", monospace;
+            font-size: .92em;
+        }
+        pre {
+            overflow: auto;
+            padding: 14px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--panel);
+        }
+        pre code {
+            padding: 0;
+            background: transparent;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1em 0;
+        }
+        th, td {
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            vertical-align: top;
+        }
+        th {
+            background: var(--panel);
+            text-align: left;
+        }
+        ul, ol {
+            padding-left: 1.5em;
+        }
+        hr {
+            border: 0;
+            border-top: 1px solid var(--border);
+            margin: 2em 0;
+        }
+        .generated-note {
+            margin-bottom: 24px;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--panel);
+            color: var(--muted);
+            font-size: .92em;
+        }
+    </style>
+</head>
+<body>
+<main>
+    <div class="generated-note">Generated from the Markdown source included with the module.</div>
+<h1>Feedaty 8.4.0 for PrestaShop 8.x</h1>
+<p>This is an independently modified edition of the Feedaty reviews module, maintained by Tecnoacquisti.com®. We based it on the <strong>Feedaty.com 8.3.12</strong> code we examined. Version 8.4.0 identifies this edition. Feedaty.com maintains its own releases.</p>
+<blockquote><strong>Review official updates before installing them.</strong> Both editions use the technical name <code>feedaty</code>. Installing another package over this one can replace the outage handling and stop queued orders from reaching Feedaty. The warning in Module Manager does not block updates.</blockquote>
+<p><strong>Deployment requires a scheduled task.</strong> Set up the <a href="#installation-and-upgrades">order worker</a> for every enabled shop. Without it, order notifications remain queued.</p>
+<h2>Why we changed the module</h2>
+<p>On one production shop, external monitoring reported timeouts for about 41 minutes. The monitor gave up after 30 seconds without receiving a byte. Apache eventually recorded HTTP 200 for many of those requests. From the order in which requests finished, we could establish that some had already taken close to a minute. Seven catalogue requests ended in HTTP 504 after approximately three minutes. A second shop on the same host continued answering its monitor normally.</p>
+<p>We also found invalid review cache entries, including responses containing “Bad Gateway”. This was separate evidence that the cache could store upstream error pages. It does not establish that the same errors caused the entire incident.</p>
+<p>The diagnostic cache was refreshed seconds before monitoring recovered. In the 8.3.12 code, fetching widget definitions calls <code>sendPluginInfo()</code> even when those definitions are cached. Once the separate diagnostic cache expires, the rendering request can wait up to 60 seconds for an external POST. If it fails, later visitors can trigger the same wait. That timing made diagnostics a plausible contributor. We had no per-call trace to confirm the root cause or identify which external system was unavailable.</p>
+<p>The following findings apply to the <strong>8.3.12 implementation we inspected</strong>. We have not assessed subsequent official releases.</p>
+<h2>What changed and why</h2>
+<h3>Keep storefront requests short</h3>
+<table><thead><tr><th>Behaviour observed in 8.3.12</th><th>Behaviour in this edition</th></tr></thead><tbody><tr><td>The widget list request could wait 60 seconds. Individual product review requests could wait three seconds.</td><td>Connections have a one-second limit. Each server-side widget or rating request has a two-second total limit.</td></tr><tr><td>The module normally retained data for 24 hours. Expiry cleanup and opening the settings page could discard the last usable copy.</td><td>A valid response stays fresh for 36 hours. If refreshing fails, the module may reuse it for up to seven days <strong>from the original fetch</strong>. Opening settings preserves it.</td></tr><tr><td>Some paths accepted a response based on its length. An HTML gateway error could replace product data.</td><td>The client requires HTTP 200, decodable JSON and the expected fields. A failed refresh leaves the previous entry untouched.</td></tr><tr><td>Concurrent requests could repeat the same slow operation.</td><td>A non-blocking database lock limits simultaneous refreshes. Connection errors, rate limits and server errors pause that request category for 15 minutes. Other invalid responses pause the affected key.</td></tr></tbody></table>
+<p>When no usable copy exists, review content may be absent. The timeouts apply per outbound call. They do not guarantee a maximum page load time. The browser still downloads the Feedaty SDK separately. A failure there can leave an interactive widget unavailable even when the shop responds normally.</p>
+<h3>Keep the order API out of checkout</h3>
+<p>In the inspected version, order hooks performed authentication and submission inline. Both order POSTs allowed 60 seconds each, and the OAuth calls had no explicit total timeout. This made checkout and order status changes depend on external response times.</p>
+<p>The modified hooks save identifiers locally. A CLI worker reads the order in its shop context and submits it separately. Each OAuth call has a three-second limit and each order POST has a five-second limit. A unique order and event key suppresses duplicate hook deliveries.</p>
+<p>An authentication failure or a confirmed failure to connect can be retried after 15 minutes. A timeout after a POST is different. Feedaty may already have processed the order. The worker marks ambiguous outcomes for review to avoid sending another invitation unnecessarily. Operators must reconcile these entries.</p>
+<h3>Protect credentials and customer data</h3>
+<ul>
+<li>The diagnostic payload included the merchant secret, shop details and configuration. It used an HTTP URL. We disabled automatic and manual diagnostic uploads. We found no evidence that a third party intercepted the data.</li>
+<li>The OAuth and order endpoints also used HTTP URLs. Orders include customer email addresses. The modified client connects directly over HTTPS, verifies the certificate and host, and disables redirects. This also addresses disabled certificate checks on some widget requests.</li>
+<li>The original settings form displayed the stored secret. This edition masks it. Merchants upgrading from the inspected version should review credential exposure and arrange rotation with Feedaty.</li>
+<li>The export function previously wrote customer CSVs to the module directory. This edition streams the download without leaving a named export there. <strong>Check for old exports separately.</strong> An upgrade does not remove existing files or copies in backups.</li>
+</ul>
+<h2>Compatibility and scope</h2>
+<p>The upstream compatibility declaration is unchanged (PrestaShop 8.x, minimum 8.0 and maximum 8.9). Local checks used PrestaShop 8.2.5 and PHP 8.1. Use a PHP version compatible with your shop, with cURL, a working CA trust store, JSON and database support for InnoDB and named locks. Use the same PHP environment for the scheduled task.</p>
+<p>We exercised the configuration screens and used simulated API responses with MariaDB to test cache expiry, HTTP 502/503/504 responses, concurrency, retries and duplicate suppression. Installation and upgrade from the final ZIP and authenticated delivery to a live merchant account still require verification.</p>
+<h2>Installation and upgrades</h2>
+<ol>
+<li>Back up files and database. Check for an existing Feedaty cron job, pending orders, local overrides and historical CSV exports. Keep exports outside the web root.</li>
+<li>Install this edition or upgrade the existing module through PrestaShop. Both paths create the prefixed <code>feedaty_responses</code> and <code>feedaty_delivery</code> tables if absent. Existing queue rows are retained. The official legacy cache is not imported. Previously patched installations keep their response cache.</li>
+<li>Configure the merchant account in the correct shop context. Re-enter the secret when switching accounts. Resolve pending deliveries before changing credentials to another account.</li>
+<li>Configure one CLI worker per enabled shop. Use the shop&#039;s PHP binary and filesystem user. From the shop root, replace <code>1</code> with the actual shop ID.</li>
+</ol>
+<pre><code>php modules/feedaty/bin/worker.php --check 1</code></pre>
+<p>The check verifies the module and database access without sending orders. Schedule the following command every minute with absolute paths adapted to the installation. Replace any previous external Feedaty worker. Avoid running two schedules for the same shop.</p>
+<pre><code>php /path/to/shop/modules/feedaty/bin/worker.php --run 1</code></pre>
+<p><strong>Orders remain queued until the worker runs.</strong> Verify receipt of a controlled order in Feedaty after deployment. Monitor worker failures and examine queue counts grouped by status and reason. Verify the shop and order in Feedaty before resolving a <code>review</code> record. Never replay an uncertain submission blindly. Stop the worker before uninstalling or reverting. The two added tables survive uninstall to preserve pending jobs and duplicate protection. Review retention and reconcile the queue before removing them.</p>
+<h2>Maintenance and reporting</h2>
+<p>Before upgrading, compare the proposed package with <a href="lib/FeedatyWebservice.php">the web service</a>, <a href="bin/worker.php">the worker</a> and <a href="upgrade/upgrade-8.4.0.php">the storage upgrade</a>. Preserve the queue, reconcile pending deliveries and check the schedule after deploying. A version number alone cannot establish compatibility across the two editions.</p>
+<p>See <a href="CHANGELOG.md">the changelog</a>, <a href="SECURITY.md">security policy</a>, <a href="THIRD-PARTY-NOTICES.md">third-party notices</a> and <a href="LICENSE.txt">AFL 3.0 license</a>. For help with this edition contact <a href="mailto:helpdesk@tecnoacquisti.com">Tecnoacquisti.com® support</a>.</p>
+
+</main>
+</body>
+</html>

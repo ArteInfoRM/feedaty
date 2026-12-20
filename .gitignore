@@ -1,0 +1,8 @@
+/csv/*.csv
+/config*.xml
+/dist/
+*.zip
+*.log
+.env*
+/vendor/
+/compliance-internal/

@@ -1,0 +1,3 @@
+<FilesMatch "(?i)\.csv$">
+    Require all denied
+</FilesMatch>

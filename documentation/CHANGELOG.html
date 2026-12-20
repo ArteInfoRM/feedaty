@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>feedaty - Changelog</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --text: #1f2933;
+            --muted: #5f6b7a;
+            --border: #d8dee6;
+            --panel: #f6f8fa;
+            --accent: #0b7285;
+        }
+        body {
+            margin: 0;
+            background: #fff;
+            color: var(--text);
+            font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+        }
+        main {
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 32px 24px 56px;
+        }
+        h1, h2, h3, h4 {
+            line-height: 1.25;
+            margin: 1.8em 0 .6em;
+        }
+        h1 {
+            margin-top: 0;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+            font-size: 2rem;
+        }
+        h2 {
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+            font-size: 1.45rem;
+        }
+        h3 {
+            font-size: 1.18rem;
+        }
+        p {
+            margin: .7em 0;
+        }
+        a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        blockquote {
+            margin: 1em 0;
+            padding: .7em 1em;
+            color: var(--muted);
+            border-left: 4px solid var(--border);
+            background: var(--panel);
+        }
+        code {
+            padding: .15em .35em;
+            border-radius: 4px;
+            background: var(--panel);
+            font-family: Consolas, Monaco, "Courier New", monospace;
+            font-size: .92em;
+        }
+        pre {
+            overflow: auto;
+            padding: 14px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--panel);
+        }
+        pre code {
+            padding: 0;
+            background: transparent;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1em 0;
+        }
+        th, td {
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            vertical-align: top;
+        }
+        th {
+            background: var(--panel);
+            text-align: left;
+        }
+        ul, ol {
+            padding-left: 1.5em;
+        }
+        hr {
+            border: 0;
+            border-top: 1px solid var(--border);
+            margin: 2em 0;
+        }
+        .generated-note {
+            margin-bottom: 24px;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--panel);
+            color: var(--muted);
+            font-size: .92em;
+        }
+    </style>
+</head>
+<body>
+<main>
+    <div class="generated-note">Generated from the Markdown source included with the module.</div>
+<h1>Changelog</h1>
+<h2>[8.4.0] - 2026-12-20</h2>
+<p>Modified edition by Tecnoacquisti.com® for PrestaShop 8.x (declared range 8.0 through 8.9), based on Feedaty.com 8.3.12. Review local changes before installing an official update.</p>
+<ul>
+<li>Added English and Italian update warnings in the module description and configuration screens.</li>
+<li>Carried over HTTPS validation, disabled diagnostic uploads, bounded timeouts, 36-hour caching and a seven-day fallback.</li>
+<li>Added storage setup for installation and upgrade, plus a CLI worker with shop-specific order selection. Configure a scheduled task for each shop.</li>
+<li>Masked the stored merchant secret and moved CSV downloads to a temporary stream.</li>
+<li>Validate product IDs before placing them in widgets and avoid calling the browser SDK when it is unavailable.</li>
+</ul>
+<h2>Upstream release history</h2>
+<p>Summarized in English from the Feedaty.com changelog.</p>
+<ul>
+<li><strong>8.3.12</strong> (2024-07-02) Reloaded widgets on combination changes and fixed widget activation.</li>
+<li><strong>8.3.11</strong> (2024-05-29) Used parent product details for combinations and CSV exports. Fixed CSS registration.</li>
+<li><strong>8.3.11 beta</strong> (2024-05-17) Used parent product names and fixed CSS registration.</li>
+<li><strong>8.3.10 beta</strong> (2024-02-15) Changed cURL constant handling.</li>
+<li><strong>8.3.9</strong> (2024-02-12) Removed TLS 1.0 and the staging URL.</li>
+<li><strong>8.3.8</strong> (2024-01-26) Changed order hooks, added history recording and extended caching to 24 hours.</li>
+<li><strong>8.3.7</strong> (2024-01-26) Updated the order hook.</li>
+<li><strong>8.3.6</strong> (2023-11-28) Removed the trial request from the landing page.</li>
+<li><strong>8.3.5</strong> (November 2023) Improved handling of empty responses, validation and star previews.</li>
+<li><strong>8.3.4</strong> (2023-11-15) Checked the product filter return value.</li>
+<li><strong>8.3.3</strong> (2023-11-07) Checked image data in API calls and exports.</li>
+<li><strong>8.3.2</strong> (2023-07-26) Fixed product carousel activation.</li>
+<li><strong>8.3.1</strong> (2023-06-01) Required protocol and status selections.</li>
+<li><strong>8.3.0</strong> (2023-05-18) Added PrestaShop 8 support.</li>
+</ul>
+
+</main>
+</body>
+</html>

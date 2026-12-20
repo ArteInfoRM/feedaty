@@ -1,0 +1,12 @@
+/config*.xml export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/csv/*.csv export-ignore
+/dist export-ignore
+/sbom.cdx.json export-ignore
+/AGENTS.md export-ignore
+/CLAUDE.md export-ignore
+/.ai export-ignore
+/.github export-ignore
+/tests export-ignore
+/compliance-internal export-ignore
