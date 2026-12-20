@@ -4,7 +4,7 @@
 
 This independent edition derives from the Feedaty.com reviews module for PrestaShop. The original source headers identify Feedaty as the author and reference the [Academic Free License 3.0](LICENSE.txt). We retain the upstream copyright notices and credits, including those in the PHP files and templates. The module includes upstream styles, translations, star images and Feedaty branding. Names and logos identify the integration. Their inclusion does not imply endorsement or grant additional trademark rights.
 
-Tecnoacquisti.com® modified the module in 2026. See [the changes in 8.5.0](CHANGELOG.md). The distribution uses PrestaShop's module loader. The unused generated Composer loader from the source installation is excluded.
+Tecnoacquisti.com® modified the module in 2026. See [the changes in 9.1.0](CHANGELOG.md). The distribution uses PrestaShop's module loader. The unused generated Composer loader from the source installation is excluded.
 
 ## External requirements
 

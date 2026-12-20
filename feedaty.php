@@ -16,7 +16,7 @@
 *  @author Feedaty <info@feedaty.com>
 *  @copyright  2013-2018 Feedaty
 *  Local modifications copyright 2026 Tecnoacquisti.com
-*  @version  Release: 8.5.0 $
+*  @version  Release: 9.1.0 $
 */
 
 if (!defined('_PS_VERSION_'))
@@ -40,7 +40,7 @@ class Feedaty extends Module
         $this->bootstrap = true;
         $this->name = 'feedaty';
         $this->tab = 'front_office_features';
-        $this->version = '8.5.0';
+        $this->version = '9.1.0';
         $this->ps_versions_compliancy = [
             'min' => '8.0',
             'max' => '9.2.999',
@@ -679,37 +679,17 @@ class Feedaty extends Module
 
         }
 
-        /* Send diagnosys to feedaty platform */
-
-        if ( Tools::getValue('send') == 'diagnosys' ) {
-
-            $diagnostic = $feedatyWebservice->sendPluginInfo("", $this->context->language->id, false);
-
-            if( isset( $diagnostic->SetPluginKeyValueResult->ResultCode ) ) {
-
-                if( $diagnostic->SetPluginKeyValueResult->ResultCode == 0 ) {
-
-                    $html .= '<p class="alert alert-success">Diagnostica inviata correttamente</p>';
-
-                }
-
-                else {
-
-                    $html .= '<p class="alert alert-warning"> ' . $diagnostic->SetPluginKeyValueResult->ResultDescription . '</p>';
-
-                }
-
+        $refreshToken = !empty($this->context->employee->id) ? Tools::getAdminTokenLite('AdminModules') : '';
+        $feedaty['widget_refresh_token'] = $refreshToken;
+        $feedaty['widget_refresh_result'] = '';
+        if (isset($_POST['feedaty_refresh_widgets'])) {
+            $submitted = $_POST['feedaty_refresh_token'] ?? null;
+            if ($refreshToken === '' || !is_string($submitted) || !hash_equals($refreshToken, $submitted)
+                || $_POST['feedaty_refresh_widgets'] !== '1' || Tools::isSubmit('submitModule')) {
+                return $this->displayError($this->l('Invalid widget refresh request.'));
             }
-
-            else {
-
-                $html .= '<p class="alert alert-danger">Unmanaged error</p>';
-
-            }
-
+            $feedaty['widget_refresh_result'] = $feedatyWebservice->refreshWidgets() ? 'success' : 'failed';
         }
-
-        $feedaty['msg'] = '';
 
         /* Update settings */
         if (Tools::isSubmit('submitModule') && Tools::getValue('export') != 'csv' && Tools::getValue('send') != "diagnosys" )
@@ -851,13 +831,10 @@ class Feedaty extends Module
         else {
 
             /* Vars used on template */
-            $feedaty['data']['merchant'] = $this->fdGetTemplate('merchant');
-
-            $feedaty['data']['product'] = $this->fdGetTemplate('product');
-
-            $feedaty['data']['carousel'] = $this->fdGetTemplate('carousel');
-
-            $feedaty['data']['carouselproduct'] = $this->fdGetTemplate('carouselproduct');
+            $widgets = $feedatyWebservice->fdGetData();
+            foreach (['merchant', 'product', 'carousel', 'carouselproduct'] as $type) {
+                $feedaty['data'][$type] = $widgets[$type]['variants'] ?? [];
+            }
 
             $feedaty['data']['debug_enabled'] = Configuration::get('feedaty_debug_enabled');
 
@@ -955,35 +932,6 @@ class Feedaty extends Module
         }
 
         return $html;
-
-    }
-
-    //fdGetTemplate is used to get data of a kind of widget only
-    private function fdGetTemplate($what){
-
-        $return = null;
-
-        $feedatyWebservice = new FeedatyWebservice($this->feedaty_current_language);
-
-        $data = $feedatyWebservice->fdGetData();
-
-        if($data) {
-
-            foreach ($data as $k => $v) {
-
-                if ($k == $what) {
-
-                    $return = $v;
-
-                }
-
-            }
-
-            $return = $return['variants'];
-
-        }
-
-        return $return;
 
     }
 

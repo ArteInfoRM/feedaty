@@ -25,6 +25,18 @@
         <p><i class="icon-AdminParentPreferences"></i> Feedaty Plugin<p>
     </div>
 
+    {if $widget_refresh_result == 'success'}
+        <div class="alert alert-success" role="status">{l s='Widget list updated.' mod='feedaty'}</div>
+    {elseif $widget_refresh_result == 'failed'}
+        <div class="alert alert-warning" role="alert">{l s='Widget list update failed or is already running. Existing data was preserved.' mod='feedaty'}</div>
+    {/if}
+    {if $widget_refresh_token}
+        <form id="feedaty-refresh-widgets" method="post">
+            <input type="hidden" name="feedaty_refresh_widgets" value="1">
+            <input type="hidden" name="feedaty_refresh_token" value="{$widget_refresh_token|escape:'html':'UTF-8'}">
+        </form>
+    {/if}
+
     <form action="{$smarty.server.REQUEST_URI|escape:'html':'UTF-8'}" method="post">
 
         <div class="ps_top col-xs-12 col-sm-12 col-md-12 col-lg-12">
@@ -112,7 +124,11 @@
 
                 <br>
 
-                    <input class="btn btn-info" id="diagnosys" type="button" value="{l s='Send diagnostic' mod='feedaty'}" onclick="$('#send_diagnosys').submit()" />
+                {if $widget_refresh_token}
+                    <button class="btn btn-info" type="submit" form="feedaty-refresh-widgets">
+                        {l s='Refresh widget list' mod='feedaty'}
+                    </button>
+                {/if}
                 </div>
 
             </div>

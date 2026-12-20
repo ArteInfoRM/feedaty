@@ -6,7 +6,7 @@ Report suspected vulnerabilities in the Tecnoacquisti.com® edition of Feedaty p
 
 ## Scope and updates
 
-This policy covers the modified 8.5 branch for PrestaShop 8.x and 9.x (9.0 through 9.2). Use a PHP version supported by your installed PrestaShop version with cURL and a current CA trust store. Local testing used PHP 8.1, 8.4 and 8.5 on the combinations listed in the [compatibility table](README.md#compatibility-and-scope). No security support end date has been announced. Commercial support and applicable security updates are handled separately.
+This policy covers the modified 9.1 branch for PrestaShop 8.x and 9.x (9.0 through 9.2). Use a PHP version supported by your installed PrestaShop version with cURL and a current CA trust store. Local testing used PHP 8.1, 8.4 and 8.5 on the combinations listed in the [compatibility table](README.md#compatibility-and-scope). No security support end date has been announced. Commercial support and applicable security updates are handled separately.
 
 Check the [repository](https://github.com/ArteInfoRM/feedaty) and [change history](CHANGELOG.md) for fixes and upgrade instructions. Compare changes before replacing this edition with an official package. Preserve pending jobs and verify the scheduled worker after updates.
 

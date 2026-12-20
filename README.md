@@ -1,6 +1,6 @@
-# Feedaty 8.5.0 for PrestaShop 8.x and 9.x (9.0 to 9.2)
+# Feedaty 9.1.0 for PrestaShop 8.x and 9.x (9.0 to 9.2)
 
-This is an independently modified edition of the Feedaty reviews module, maintained by Tecnoacquisti.com®. We based it on the **Feedaty.com 8.3.12** code we examined. Version 8.5.0 identifies this edition. Feedaty.com maintains its own releases.
+This is an independently modified edition of the Feedaty reviews module, maintained by Tecnoacquisti.com®. We based it on the **Feedaty.com 8.3.12** code we examined. Version 9.1.0 continues our 8.5.0 release line. Feedaty.com maintains its own releases. We have not tested migration from the official 9.0.5 package.
 
 > **Review official updates before installing them.** Both editions use the technical name `feedaty`. Installing another package over this one can replace the outage handling and stop queued orders from reaching Feedaty. The warning in Module Manager does not block updates.
 
@@ -14,7 +14,7 @@ We also found invalid review cache entries, including responses containing “Ba
 
 The diagnostic cache was refreshed seconds before monitoring recovered. In the 8.3.12 code, fetching widget definitions calls `sendPluginInfo()` even when those definitions are cached. Once the separate diagnostic cache expires, the rendering request can wait up to 60 seconds for an external POST. If it fails, later visitors can trigger the same wait. That timing made diagnostics a plausible contributor. We had no per-call trace to confirm the root cause or identify which external system was unavailable.
 
-The following findings apply to the **8.3.12 implementation we inspected**. We have not assessed subsequent official releases.
+The following findings apply to the **8.3.12 implementation we inspected**. We also reviewed the widget cache and refresh behaviour in the 9.0.5 archive when preparing this update.
 
 ## What changed and why
 
@@ -28,6 +28,16 @@ The following findings apply to the **8.3.12 implementation we inspected**. We h
 | Concurrent requests could repeat the same slow operation. | A non-blocking database lock limits simultaneous refreshes. Connection errors, rate limits and server errors pause that request category for 15 minutes. Other invalid responses pause the affected key. |
 
 When no usable copy exists, review content may be absent. The timeouts apply per outbound call. They do not guarantee a maximum page load time. When widgets are allowed, the browser downloads the Feedaty SDK separately. A failure there can leave an interactive widget unavailable even when the shop responds normally.
+
+### Refreshing widgets, ratings and reviews
+
+For 36 hours, requests use the validated database response. The module also shares the widget list across hooks during a single page request. The list is scoped to the current shop and merchant. No new cache directory or permanent widget file is required.
+
+Between 36 hours and seven days from the original fetch, the storefront serves the last usable response and requests a background refresh. The existing [order worker](#installation-and-upgrades) handles up to five refreshes per run after processing orders. Duplicate requests share a pending entry. The worker's `--check` mode skips refreshes. If a refresh has been pending for five minutes, the next request can retry synchronously under the same lock and timeout limits. Check the worker schedule if this happens frequently.
+
+A first request or an entry older than seven days can require a synchronous fetch. During a cooldown the module skips the remote call. A failed refresh never extends the original seven-day limit.
+
+In the module settings, **Refresh widget list** requests current definitions for the saved merchant account. Save account changes first. This action bypasses the widget cooldown, respects the refresh lock and preserves the previous list on failure. It does not submit settings, send diagnostics or clear ratings and reviews.
 
 ### External media consent
 
@@ -57,14 +67,14 @@ An authentication failure or a confirmed failure to connect can be retried after
 
 ## Compatibility and scope
 
-Feedaty 8.5.0 supports **PrestaShop 8.x and 9.x (9.0 through 9.2)**. The declared minimum is 8.0. The upper bound of 9.2.999 includes patches in the 9.2 series. PrestaShop 9.3 and later are outside this release's scope.
+Feedaty 9.1.0 supports **PrestaShop 8.x and 9.x (9.0 through 9.2)**. The declared minimum is 8.0. The upper bound of 9.2.999 includes patches in the 9.2 series. PrestaShop 9.3 and later are outside this release's scope.
 
 | PrestaShop | PHP | Local verification |
 | --- | --- | --- |
-| 8.2.5 | 8.1.34 | Native module upgrade from 8.4.1 with a queued event |
-| 9.0.3 | 8.4.27 | Fresh module installation, two shops |
-| 9.1.0 | 8.5.12 | Fresh module installation, one shop |
-| 9.2.1 | 8.5.12 | Fresh module installation, two shops |
+| 8.2.5 | 8.1.34 | Native module upgrade from 8.5.0 |
+| 9.0.3 | 8.4.27 | Upgrade from 8.5.0, two shops |
+| 9.1.0 | 9.1.02 | Upgrade from 8.5.0, one shop |
+| 9.2.1 | 9.1.02 | Upgrade from 8.5.0, two shops |
 
 We tested the module files in isolated copies of the shops. Checks covered 18 registered hooks, settings, review counts, store widgets, cached ratings, fallback data, duplicate order events and the worker in check mode. Chromium tests used the banner code and a simulated SDK. Other patch versions and combinations of PHP and PrestaShop were not tested.
 

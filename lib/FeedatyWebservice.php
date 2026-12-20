@@ -25,26 +25,20 @@ if (!defined('_PS_VERSION_'))
 *
 */
 
-class FeedatyWebservice extends Feedaty {
+class FeedatyWebservice extends Feedaty
+{
+    private const FRESH_SECONDS = 129600;
+    private const MAX_AGE = 604800;
+    private const RETRY_SECONDS = 900;
+    private const REFRESH_WAIT = 300;
 
-    /**
-    *
-    * @var
-    */
-    protected $feedaty_current_language;
+    /** @var array<string, array|null> Shared across hooks in this PHP request. */
+    private static array $widgetLists = [];
 
-
-
-
-
-    /**
-    *
-    *
-    */
-    public function __construct($feedaty_lang) {
-        $feedaty_current_language = $feedaty_lang;
+    public function __construct($feedaty_lang)
+    {
+        $this->feedaty_current_language = $feedaty_lang;
     }
-
 
     /**
      * Keep OAuth and order requests on the original HTTPS endpoint.
@@ -167,8 +161,53 @@ class FeedatyWebservice extends Feedaty {
     }
 
 
+    /** Group refresh jobs by shop and merchant without wildcard characters. */
+    private function refreshPrefix(string $merchant): string
+    {
+        return 'refresh:' . sha1((int) Context::getContext()->shop->id . ':' . $merchant) . ':';
+    }
+
+    /** Let the existing worker refresh a stale entry. Never postpone it indefinitely. */
+    private function deferRefresh(string $merchant, string $kind, int $id): bool
+    {
+        $table = _DB_PREFIX_ . 'feedaty_responses';
+        $db = Db::getInstance();
+        $key = pSQL($this->refreshPrefix($merchant) . $kind . ':' . $id);
+        $pending = $db->getValue("SELECT saved_at FROM `$table` WHERE cache_key='$key'", false);
+        if ($pending !== false) {
+            return (int) $pending > time() - self::REFRESH_WAIT;
+        }
+
+        return $db->execute("INSERT IGNORE INTO `$table` (cache_key,payload,saved_at) VALUES ('$key','',UNIX_TIMESTAMP())", false);
+    }
+
+    /** Only process known request types and identifiers from this shop's queue. */
+    private function refreshPending(): void
+    {
+        $merchant = (string) Configuration::get('feedaty_code');
+        if (!preg_match('/^[a-zA-Z0-9_-]{1,80}$/D', $merchant)) {
+            return;
+        }
+        $prefix = $this->refreshPrefix($merchant);
+        $db = Db::getInstance();
+        $table = _DB_PREFIX_ . 'feedaty_responses';
+        $rows = $db->executeS("SELECT cache_key,saved_at FROM `$table` WHERE cache_key LIKE '$prefix%'
+            ORDER BY saved_at,cache_key LIMIT 5", true, false);
+        foreach ($rows ?: [] as $row) {
+            $key = $row['cache_key'];
+            if (preg_match('/^' . $prefix . '(widgets|merchant|product|reviews):([0-9]{1,10})$/D', $key, $parts)) {
+                $id = (int) $parts[2];
+                $product = in_array($parts[1], ['product', 'reviews'], true);
+                if ($product ? $id > 0 && $id <= 2147483647 : $id === 0) {
+                    $this->readFeedaty($parts[1], $id, true);
+                }
+            }
+            $db->execute("DELETE FROM `$table` WHERE cache_key='" . pSQL($key) . "' AND saved_at=" . (int) $row['saved_at'], false);
+        }
+    }
+
     /** Read presentation data with bounded latency and a retained fallback. */
-    private function readFeedaty(string $kind, int $id = 0): ?array
+    private function readFeedaty(string $kind, int $id = 0, bool $worker = false, bool $force = false): ?array
     {
         $merchant = (string) Configuration::get('feedaty_code');
         if (!preg_match('/^[a-zA-Z0-9_-]{1,80}$/D', $merchant)) {
@@ -182,20 +221,24 @@ class FeedatyWebservice extends Feedaty {
         $held = false;
         try {
             for ($pass = 0; $pass < 2; ++$pass) {
+                $fallback = null;
                 $row = $db->getRow("SELECT payload,saved_at FROM `$table` WHERE cache_key='" . pSQL($key) . "'", false);
-                if ($row && (int) $row['saved_at'] > time() - 604800) {
+                if ($row && (int) $row['saved_at'] > time() - self::MAX_AGE) {
                     $fallback = $this->decodeFeedaty($kind, base64_decode($row['payload'], true) ?: '');
-                    if ($fallback !== null && (int) $row['saved_at'] > time() - 129600) {
+                    if (!$force && $fallback !== null && (int) $row['saved_at'] > time() - self::FRESH_SECONDS) {
                         return $fallback;
                     }
                 }
-                if ($db->getValue("SELECT 1 FROM `$table` WHERE cache_key IN ('pause:$merchant:$kind','pause:" . pSQL($key) . "') AND saved_at > " . (time() - 900), false)) {
+                if (!$force && $db->getValue("SELECT 1 FROM `$table` WHERE cache_key IN ('pause:$merchant:$kind','pause:" . pSQL($key) . "') AND saved_at > " . (time() - self::RETRY_SECONDS), false)) {
+                    return $fallback;
+                }
+                if (!$held && !$worker && !$force && $fallback !== null && $this->deferRefresh($merchant, $kind, $id)) {
                     return $fallback;
                 }
                 if (!$held) {
                     $held = (int) $db->getValue("SELECT GET_LOCK('$lock',0)", false) === 1;
                     if (!$held) {
-                        return $fallback;
+                        return $force ? null : $fallback;
                     }
                 }
             }
@@ -217,13 +260,16 @@ class FeedatyWebservice extends Feedaty {
             if ($value === null) {
                 $pause = $code === 0 || $code >= 500 || $code === 429 ? $merchant . ':' . $kind : $key;
                 $this->saveFeedaty('pause:' . $pause, '');
-                return $fallback;
+                return $force ? null : $fallback;
             }
-            $this->saveFeedaty($key, $body);
+            $saved = $this->saveFeedaty($key, $body);
+            if ($force && !$saved) {
+                return null;
+            }
 
             return $value;
         } catch (Throwable $e) {
-            return $fallback;
+            return $force ? null : $fallback;
         } finally {
             if ($held) {
                 $db->getValue("SELECT RELEASE_LOCK('$lock')", false);
@@ -242,12 +288,20 @@ class FeedatyWebservice extends Feedaty {
             return null;
         }
         if ($kind === 'widgets') {
+            $hasMarkup = false;
             foreach (['merchant', 'product', 'carousel', 'carouselproduct'] as $widget) {
                 if (!is_array($data[$widget]['variants'] ?? null)) {
                     return null;
                 }
+                foreach ($data[$widget]['variants'] as $variant) {
+                    if (!is_string($variant['html'] ?? null) || trim($variant['html']) === '') {
+                        return null;
+                    }
+                    $hasMarkup = true;
+                }
             }
-            return $data;
+
+            return $hasMarkup ? $data : null;
         }
         if ($kind === 'reviews') {
             if (!is_array($data['Feedbacks'] ?? null) || !array_key_exists('Product', $data)) {
@@ -277,10 +331,10 @@ class FeedatyWebservice extends Feedaty {
     }
 
     /** Store only validated JSON or an empty retry marker. */
-    private function saveFeedaty(string $key, string $body): void
+    private function saveFeedaty(string $key, string $body): bool
     {
         $table = _DB_PREFIX_ . 'feedaty_responses';
-        Db::getInstance()->execute("INSERT INTO `$table` (cache_key,payload,saved_at) VALUES ('"
+        return Db::getInstance()->execute("INSERT INTO `$table` (cache_key,payload,saved_at) VALUES ('"
             . pSQL($key) . "','" . pSQL(base64_encode($body)) . "'," . time()
             . ') ON DUPLICATE KEY UPDATE payload=VALUES(payload),saved_at=VALUES(saved_at)', false);
     }
@@ -299,7 +353,24 @@ class FeedatyWebservice extends Feedaty {
     /** Return widget definitions. */
     public function fdGetData()
     {
-        return $this->readFeedaty('widgets');
+        $key = $this->refreshPrefix((string) Configuration::get('feedaty_code'));
+        if (!array_key_exists($key, self::$widgetLists)) {
+            self::$widgetLists[$key] = $this->readFeedaty('widgets');
+        }
+
+        return self::$widgetLists[$key];
+    }
+
+    /** Only an explicit admin request can bypass the widget TTL and cooldown. */
+    public function refreshWidgets(): bool
+    {
+        $widgets = $this->readFeedaty('widgets', 0, false, true);
+        if ($widgets === null) {
+            return false;
+        }
+        self::$widgetLists[$this->refreshPrefix((string) Configuration::get('feedaty_code'))] = $widgets;
+
+        return true;
     }
 
     /** Return reviews for one product. */
@@ -407,10 +478,8 @@ class FeedatyWebservice extends Feedaty {
                 OR (cache_key LIKE 'pause:%' AND saved_at <= UNIX_TIMESTAMP()-900) LIMIT 500", false);
             $db->execute("UPDATE `$table` d INNER JOIN `$orders` o ON o.id_order=d.id_order
                 SET d.status='review',d.reason='interrupted' WHERE d.status='sending' AND o.id_shop=$shopId", false);
-            if ($db->getValue("SELECT 1 FROM `$cache` WHERE cache_key='pause:orders:$shopId' AND saved_at>UNIX_TIMESTAMP()-900", false)) {
-                return;
-            }
-            $jobs = $db->executeS("SELECT d.* FROM `$table` d INNER JOIN `$orders` o ON o.id_order=d.id_order
+            $paused = $db->getValue("SELECT 1 FROM `$cache` WHERE cache_key='pause:orders:$shopId' AND saved_at>UNIX_TIMESTAMP()-900", false);
+            $jobs = $paused ? [] : $db->executeS("SELECT d.* FROM `$table` d INNER JOIN `$orders` o ON o.id_order=d.id_order
                 WHERE o.id_shop=$shopId AND d.status='queued' AND d.next_at<=UNIX_TIMESTAMP()
                 ORDER BY d.next_at,d.id_order,d.kind LIMIT 5", true, false);
             foreach ($jobs ?: [] as $job) {
@@ -450,6 +519,13 @@ class FeedatyWebservice extends Feedaty {
                     $this->saveFeedaty('pause:orders:' . $shopId, '');
                     break;
                 }
+            }
+
+            // Cache refresh must not affect order delivery or the worker exit status.
+            try {
+                $this->refreshPending();
+            } catch (Throwable $e) {
+                error_log('Feedaty cache refresh unavailable.');
             }
         } finally {
             $db->getValue("SELECT RELEASE_LOCK('$lock')", false);

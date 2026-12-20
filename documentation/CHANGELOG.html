@@ -114,6 +114,15 @@
 <main>
     <div class="generated-note">Generated from the Markdown source included with the module.</div>
 <h1>Changelog</h1>
+<h2>[9.1.0] - 2026-12-20</h2>
+<p>Modified edition for PrestaShop 8.x and 9.x (9.0 through 9.2).</p>
+<p>This release follows our 8.5.0 edition. The version number distinguishes this distribution from the official Feedaty 9.0.5 package.</p>
+<ul>
+<li>Share widget definitions across hooks for the current request and add a separate manual refresh in module settings.</li>
+<li>Serve cached responses between 36 hours and seven days while the existing worker refreshes up to five entries per run after order processing.</li>
+<li>Allow a bounded synchronous retry when a refresh has waited five minutes. Preserve the 15-minute cooldown after upstream failures.</li>
+<li>Reject empty widget lists and missing widget markup before replacing the last usable response.</li>
+</ul>
 <h2>[8.5.0] - 2026-12-20</h2>
 <p>Modified edition for PrestaShop 8.x and 9.x (9.0 through 9.2).</p>
 <ul>

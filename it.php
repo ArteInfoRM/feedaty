@@ -86,3 +86,7 @@ $_MODULE['<{feedaty}prestashop>backoffice_bafd7322c6e97d25b6299b5d6fe8920b'] = '
 $_MODULE['<{feedaty}prestashop>feedaty_8dd5af9452e4f8b17e4712fa55b958d1'] = 'Preferenza per i contenuti esterni non valida.';
 $_MODULE['<{feedaty}prestashop>feedaty_727bb9375861c933d736aa1a03d1bccb'] = 'Impossibile salvare la preferenza per i contenuti esterni.';
 $_MODULE['<{feedaty}prestashop>feedaty_167ce23d26a4b6bd25985be2c102aec5'] = 'Seleziona un numero di recensioni da 1 a 10.';
+$_MODULE['<{feedaty}prestashop>feedaty_756243dc061be5e6ecfa0d705edbe7a2'] = 'Richiesta di aggiornamento dei widget non valida.';
+$_MODULE['<{feedaty}prestashop>backoffice_bc1c35d221fc66f856a4b1e0e9e480ca'] = 'Aggiorna elenco widget';
+$_MODULE['<{feedaty}prestashop>backoffice_762e941d6e0c1789e4b5c58daa759ed3'] = 'Elenco widget aggiornato.';
+$_MODULE['<{feedaty}prestashop>backoffice_4c5b99a5c9f5dd8d2a391522433371b5'] = 'Aggiornamento dei widget non riuscito o già in corso. I dati precedenti sono stati conservati.';
