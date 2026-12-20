@@ -1,5 +1,14 @@
 # Changelog
 
+## [8.5.0] - 2026-12-20
+
+Modified edition for PrestaShop 8.x and 9.x (9.0 through 9.2).
+
+- Added support for PrestaShop 9.0, 9.1 and 9.2 while retaining the minimum version of 8.0.
+- Verified fresh installations on 9.0.3, 9.1.0 and 9.2.1 and the native upgrade from Feedaty 8.4.1 on PrestaShop 8.2.5.
+- Preserved existing settings and queued deliveries during the compatibility upgrade.
+- Restricted the review count to 1 through 10 and used 10 for invalid stored values to prevent product page errors on PHP 8.
+
 ## [8.4.1] - 2026-12-20
 
 Modified edition for PrestaShop 8.x (declared range 8.0 through 8.9).

@@ -16,7 +16,7 @@
 *  @author Feedaty <info@feedaty.com>
 *  @copyright  2013-2018 Feedaty
 *  Local modifications copyright 2026 Tecnoacquisti.com
-*  @version  Release: 8.4.1 $
+*  @version  Release: 8.5.0 $
 */
 
 if (!defined('_PS_VERSION_'))
@@ -40,10 +40,10 @@ class Feedaty extends Module
         $this->bootstrap = true;
         $this->name = 'feedaty';
         $this->tab = 'front_office_features';
-        $this->version = '8.4.1';
+        $this->version = '8.5.0';
         $this->ps_versions_compliancy = [
             'min' => '8.0',
-            'max' => '8.9'
+            'max' => '9.2.999',
         ];
         $this->author = 'Feedaty.com';
         $this->need_instance = 0;
@@ -51,7 +51,7 @@ class Feedaty extends Module
         parent::__construct();
 
         $this->displayName = $this->l('Feedaty');
-        $this->description = $this->l('Feedaty reviews. Modified by Tecnoacquisti.com®. Do not install an official update until the custom changes have been reviewed.');
+        $this->description = $this->l('Feedaty reviews for PrestaShop 8.x and 9.x (9.0 to 9.2). Modified by Tecnoacquisti.com®. Do not install an official update until the custom changes have been reviewed.');
         $this->feedaty_current_language = $this->context->language->iso_code;
         // Call classes from lib
 
@@ -483,7 +483,7 @@ class Feedaty extends Module
             if( $data['data_review'] ) {
 
                 // Send n. of reviews to show to smarty
-                $data['count_limit'] = Configuration::get('feedaty_count_review') ;
+                $data['count_limit'] = $this->reviewCount();
 
                 $data['link'] = $data['data_review']['Product']['Url'];
 
@@ -715,6 +715,10 @@ class Feedaty extends Module
         if (Tools::isSubmit('submitModule') && Tools::getValue('export') != 'csv' && Tools::getValue('send') != "diagnosys" )
         {
 
+            $reviewCount = Tools::getValue('count_review', null);
+            if ($reviewCount !== null && (!is_string($reviewCount) || !preg_match('/^(?:[1-9]|10)$/D', $reviewCount))) {
+                return $this->displayError($this->l('Select a review count from 1 to 10.'));
+            }
             $consent = Tools::getValue('feedaty_media_consent', null);
             if ($consent !== null && !in_array($consent, ['0', '1'], true)) {
                 return $this->displayError($this->l('Invalid external media preference.'));
@@ -800,11 +804,11 @@ class Feedaty extends Module
 
 
             /* Save n. of review on product page */
-            if (Tools::getValue('count_review')) {
+            if ($reviewCount !== null) {
 
                 Configuration::updateValue('feedaty_product_review_enabled', Tools::getValue('product_review_enabled'));
 
-                Configuration::updateValue('feedaty_count_review', Tools::getValue('count_review'));
+                Configuration::updateValue('feedaty_count_review', (int) $reviewCount);
 
             }
 
@@ -937,7 +941,7 @@ class Feedaty extends Module
 
             $feedaty['data']['product_review_enabled'] = Configuration::get('feedaty_product_review_enabled');
 
-            $feedaty['data']['count_review'] = (Tools::safeOutput(Configuration::get('feedaty_count_review')) != '') ? Configuration::get('feedaty_count_review') : '10';
+            $feedaty['data']['count_review'] = $this->reviewCount();
 
                 $feedaty['data']['old_version'] = 0;
 
@@ -1011,6 +1015,14 @@ class Feedaty extends Module
 
         $feedatyCsvController->exportCsv($idEmployee, $timeGenerated, $cryptToken );
 
+    }
+
+    /** Keep legacy configuration values safe for array_slice on PHP 8. */
+    private function reviewCount(): int
+    {
+        $count = (string) Configuration::get('feedaty_count_review');
+
+        return preg_match('/^(?:[1-9]|10)$/D', $count) ? (int) $count : 10;
     }
 
     /** Default to enabled on upgrades and fresh installations. */

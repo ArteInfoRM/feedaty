@@ -93,7 +93,7 @@ $_MODULE['<{feedaty}prestashop>product-microdata_b5d3d3ec1fb0f09ed11b3736efafe91
 $_MODULE['<{feedaty}prestashop>product-microdata_3e61afd38fcb5eca62efcfe46fc6a3c9'] = 'Basato su';
 $_MODULE['<{feedaty}prestashop>product-microdata_6d06e6765bdb5813db636ee068add4ef'] = 'recensioni dei clienti';
 $_MODULE['<{feedaty}prestashop>product-reviews_f25dcde28e5b2796822e2a11c9f80aad'] = 'Non ci sono recensioni';
-$_MODULE['<{feedaty}prestashop>feedaty_d7f794d8ffd45e5174697c842bc1bad6'] = 'Recensioni Feedaty. Modulo modificato da Tecnoacquisti.com®. Non installare aggiornamenti ufficiali senza prima verificare le personalizzazioni.';
+$_MODULE['<{feedaty}prestashop>feedaty_8677c50ac832f54ffc887f0a9c6e738b'] = 'Recensioni Feedaty per PrestaShop 8.x e 9.x (da 9.0 a 9.2). Modulo modificato da Tecnoacquisti.com®. Non installare aggiornamenti ufficiali senza prima verificare le personalizzazioni.';
 $_MODULE['<{feedaty}prestashop>feedaty_2c8427de46f4270aafd37105c0cdaa21'] = 'Verifica il codice commerciante e inserisci un nuovo segreto se cambi account.';
 $_MODULE['<{feedaty}prestashop>backoffice_d77d5ddecd4b9bebe48615113e969531'] = 'Rispetta il consenso per i contenuti multimediali esterni';
 $_MODULE['<{feedaty}prestashop>backoffice_214db4fc2bb254170914328751c88bc2'] = 'Con Art Cookie Choices Pro attivo, i widget esterni attendono il consenso per i contenuti multimediali esterni. Se il consenso non è verificabile, i widget restano bloccati. Se il modulo del banner è inattivo, si applica il caricamento standard.';
@@ -101,3 +101,4 @@ $_MODULE['<{feedaty}prestashop>backoffice_93cba07454f06a4a960172bbd6e2a435'] = '
 $_MODULE['<{feedaty}prestashop>backoffice_bafd7322c6e97d25b6299b5d6fe8920b'] = 'No';
 $_MODULE['<{feedaty}prestashop>feedaty_8dd5af9452e4f8b17e4712fa55b958d1'] = 'Preferenza per i contenuti esterni non valida.';
 $_MODULE['<{feedaty}prestashop>feedaty_727bb9375861c933d736aa1a03d1bccb'] = 'Impossibile salvare la preferenza per i contenuti esterni.';
+$_MODULE['<{feedaty}prestashop>feedaty_167ce23d26a4b6bd25985be2c102aec5'] = 'Seleziona un numero di recensioni da 1 a 10.';

@@ -1,6 +1,6 @@
-# Feedaty 8.4.1 for PrestaShop 8.x
+# Feedaty 8.5.0 for PrestaShop 8.x and 9.x (9.0 to 9.2)
 
-This is an independently modified edition of the Feedaty reviews module, maintained by Tecnoacquisti.com®. We based it on the **Feedaty.com 8.3.12** code we examined. Version 8.4.1 identifies this edition. Feedaty.com maintains its own releases.
+This is an independently modified edition of the Feedaty reviews module, maintained by Tecnoacquisti.com®. We based it on the **Feedaty.com 8.3.12** code we examined. Version 8.5.0 identifies this edition. Feedaty.com maintains its own releases.
 
 > **Review official updates before installing them.** Both editions use the technical name `feedaty`. Installing another package over this one can replace the outage handling and stop queued orders from reaching Feedaty. The warning in Module Manager does not block updates.
 
@@ -57,7 +57,18 @@ An authentication failure or a confirmed failure to connect can be retried after
 
 ## Compatibility and scope
 
-The upstream compatibility declaration is unchanged (PrestaShop 8.x, minimum 8.0 and maximum 8.9). Local checks used PrestaShop 8.2.5 and PHP 8.1. Use a PHP version compatible with your shop, with cURL, a working CA trust store, JSON and database support for InnoDB and named locks. Use the same PHP environment for the scheduled task.
+Feedaty 8.5.0 supports **PrestaShop 8.x and 9.x (9.0 through 9.2)**. The declared minimum is 8.0. The upper bound of 9.2.999 includes patches in the 9.2 series. PrestaShop 9.3 and later are outside this release's scope.
+
+| PrestaShop | PHP | Local verification |
+| --- | --- | --- |
+| 8.2.5 | 8.1.34 | Native module upgrade from 8.4.1 with a queued event |
+| 9.0.3 | 8.4.27 | Fresh module installation, two shops |
+| 9.1.0 | 8.5.12 | Fresh module installation, one shop |
+| 9.2.1 | 8.5.12 | Fresh module installation, two shops |
+
+We tested the module files in isolated copies of the shops. Checks covered 18 registered hooks, settings, review counts, store widgets, cached ratings, fallback data, duplicate order events and the worker in check mode. Chromium tests used the banner code and a simulated SDK. Other patch versions and combinations of PHP and PrestaShop were not tested.
+
+Use a PHP version compatible with your shop, with cURL, a working CA trust store, DOM for consent-controlled widgets, JSON and database support for InnoDB and named locks. Use the same PHP environment for the scheduled task.
 
 We exercised the configuration screens and used simulated API responses with MariaDB to test cache expiry, HTTP 502/503/504 responses, concurrency, retries and duplicate suppression. Installation and upgrade from the final ZIP and authenticated delivery to a live merchant account still require verification.
 
