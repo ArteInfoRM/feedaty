@@ -1,5 +1,13 @@
 # Changelog
 
+## [8.4.1] - 2026-12-20
+
+Modified edition for PrestaShop 8.x (declared range 8.0 through 8.9).
+
+- Added a default-on external media consent setting for shops with Art Cookie Choices Pro enabled.
+- Deferred browser widgets and the SDK until permission is available, including dynamically inserted widgets. Revocation after SDK loading reopens the page.
+- Kept local ratings, review text and the order worker independent of browser consent.
+
 ## [8.4.0] - 2026-12-20
 
 Modified edition by Tecnoacquisti.com® for PrestaShop 8.x (declared range 8.0 through 8.9), based on Feedaty.com 8.3.12. Review local changes before installing an official update.

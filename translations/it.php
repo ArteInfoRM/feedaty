@@ -95,3 +95,9 @@ $_MODULE['<{feedaty}prestashop>product-microdata_6d06e6765bdb5813db636ee068add4e
 $_MODULE['<{feedaty}prestashop>product-reviews_f25dcde28e5b2796822e2a11c9f80aad'] = 'Non ci sono recensioni';
 $_MODULE['<{feedaty}prestashop>feedaty_d7f794d8ffd45e5174697c842bc1bad6'] = 'Recensioni Feedaty. Modulo modificato da Tecnoacquisti.com®. Non installare aggiornamenti ufficiali senza prima verificare le personalizzazioni.';
 $_MODULE['<{feedaty}prestashop>feedaty_2c8427de46f4270aafd37105c0cdaa21'] = 'Verifica il codice commerciante e inserisci un nuovo segreto se cambi account.';
+$_MODULE['<{feedaty}prestashop>backoffice_d77d5ddecd4b9bebe48615113e969531'] = 'Rispetta il consenso per i contenuti multimediali esterni';
+$_MODULE['<{feedaty}prestashop>backoffice_214db4fc2bb254170914328751c88bc2'] = 'Con Art Cookie Choices Pro attivo, i widget esterni attendono il consenso per i contenuti multimediali esterni. Se il consenso non è verificabile, i widget restano bloccati. Se il modulo del banner è inattivo, si applica il caricamento standard.';
+$_MODULE['<{feedaty}prestashop>backoffice_93cba07454f06a4a960172bbd6e2a435'] = 'Sì';
+$_MODULE['<{feedaty}prestashop>backoffice_bafd7322c6e97d25b6299b5d6fe8920b'] = 'No';
+$_MODULE['<{feedaty}prestashop>feedaty_8dd5af9452e4f8b17e4712fa55b958d1'] = 'Preferenza per i contenuti esterni non valida.';
+$_MODULE['<{feedaty}prestashop>feedaty_727bb9375861c933d736aa1a03d1bccb'] = 'Impossibile salvare la preferenza per i contenuti esterni.';

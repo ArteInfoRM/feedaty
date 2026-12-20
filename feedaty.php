@@ -16,7 +16,7 @@
 *  @author Feedaty <info@feedaty.com>
 *  @copyright  2013-2018 Feedaty
 *  Local modifications copyright 2026 Tecnoacquisti.com
-*  @version  Release: 8.4.0 $
+*  @version  Release: 8.4.1 $
 */
 
 if (!defined('_PS_VERSION_'))
@@ -25,6 +25,11 @@ if (!defined('_PS_VERSION_'))
 class Feedaty extends Module
 {
 
+
+    private const MEDIA_CONSENT = 'FEEDATY_MEDIA_CONSENT';
+
+    /** @var string */
+    protected $feedaty_current_language;
 
     /**
     * Function __construct - The constructor
@@ -35,7 +40,7 @@ class Feedaty extends Module
         $this->bootstrap = true;
         $this->name = 'feedaty';
         $this->tab = 'front_office_features';
-        $this->version = '8.4.0';
+        $this->version = '8.4.1';
         $this->ps_versions_compliancy = [
             'min' => '8.0',
             'max' => '8.9'
@@ -119,6 +124,7 @@ class Feedaty extends Module
         Db::getInstance()->execute('DROP TABLE IF EXISTS `'._DB_PREFIX_.'feedaty_cache`');
 
         if (!parent::uninstall() ||
+            !Configuration::deleteByName(self::MEDIA_CONSENT) ||
             !Configuration::deleteByName('feedaty_code') ||
             !Configuration::deleteByName('feedaty_secret') ||
             !Configuration::deleteByName('feedaty_sslprotocol') ||
@@ -157,17 +163,9 @@ class Feedaty extends Module
 
             $feedatyGenerateElements = new FeedatyGenerateElements($this->feedaty_current_language);
 
-            $feedaty_widget_data = $feedatyGenerateElements->fdGenerateProductWidget($product_id);
+            $feedaty_widget_data = ['product' => $feedatyGenerateElements->fdGenerateProductWidget($product_id)];
 
-            $this->feedatySmartyWidgets($feedaty_widget_data, 'displayAfterProductThumbs');
-
-            $this->context->smarty->assign(
-                'product_widget_js_path',
-                _MODULE_DIR_ . 'feedaty/views/js/feedaty-widget-product.js'
-            );
-
-
-            $html .= $this->fetchTemplate('feedaty-template-product.tpl');
+            $html .= $this->renderWidgets($feedaty_widget_data, 'displayAfterProductThumbs', 'feedaty-template-product.tpl');
 
         }
 
@@ -186,16 +184,9 @@ class Feedaty extends Module
 
             $feedatyGenerateElements = new FeedatyGenerateElements($this->feedaty_current_language);
 
-            $feedaty_widget_data = $feedatyGenerateElements->fdGenerateProductWidget($product_id);
+            $feedaty_widget_data = ['product' => $feedatyGenerateElements->fdGenerateProductWidget($product_id)];
 
-            $this->feedatySmartyWidgets($feedaty_widget_data, 'displayProductPriceBlock');
-
-            $this->context->smarty->assign(
-                'product_widget_js_path',
-                _MODULE_DIR_ . 'feedaty/views/js/feedaty-widget-product.js'
-            );
-
-            return $this->fetchTemplate('feedaty-template-product.tpl');
+            return $this->renderWidgets($feedaty_widget_data, 'displayProductPriceBlock', 'feedaty-template-product.tpl');
 
         }
 
@@ -247,9 +238,7 @@ class Feedaty extends Module
             $feedaty_widget_data['carousel'] = $feedatyGenerateElements->fdGenerateCarouselWidget();
         }
 
-        $this->feedatySmartyWidgets( $feedaty_widget_data, 'home' );
-
-        return $this->fetchTemplate('feedaty-widget-store.tpl');
+        return $this->renderWidgets($feedaty_widget_data, 'home', 'feedaty-widget-store.tpl');
 
     }
 
@@ -270,9 +259,7 @@ class Feedaty extends Module
             $feedaty_widget_data['carousel'] = $feedatyGenerateElements->fdGenerateCarouselWidget();
         }
 
-        $this->feedatySmartyWidgets($feedaty_widget_data,'footer');
-
-        return $this->fetchTemplate('feedaty-widget-store.tpl');
+        return $this->renderWidgets($feedaty_widget_data, 'footer', 'feedaty-widget-store.tpl');
 
     }
 
@@ -293,9 +280,7 @@ class Feedaty extends Module
             $feedaty_widget_data['carousel'] = $feedatyGenerateElements->fdGenerateCarouselWidget();
         }
 
-        $this->feedatySmartyWidgets($feedaty_widget_data,'top');
-
-        return $this->fetchTemplate('feedaty-widget-store.tpl');
+        return $this->renderWidgets($feedaty_widget_data, 'top', 'feedaty-widget-store.tpl');
 
     }
 
@@ -321,9 +306,7 @@ class Feedaty extends Module
 
         }
 
-        $this->feedatySmartyWidgets($feedaty_widget_data,'leftColumn');
-
-        return $this->fetchTemplate('feedaty-widget-store.tpl');
+        return $this->renderWidgets($feedaty_widget_data, 'leftColumn', 'feedaty-widget-store.tpl');
 
     }
 
@@ -349,9 +332,7 @@ class Feedaty extends Module
 
         }
 
-        $this->feedatySmartyWidgets($feedaty_widget_data,'rightColumn');
-
-        return $this->fetchTemplate('feedaty-widget-store.tpl');
+        return $this->renderWidgets($feedaty_widget_data, 'rightColumn', 'feedaty-widget-store.tpl');
 
     }
 
@@ -372,17 +353,11 @@ class Feedaty extends Module
 
             $feedaty_widget_data['product'] = $feedatyGenerateElements->fdGenerateProductWidget($product_id);
 
-            $this->context->smarty->assign(
-                'product_widget_js_path',
-                _MODULE_DIR_ . 'feedaty/views/js/feedaty-widget-product.js'
-            );
 
 
         }
 
-        $this->feedatySmartyWidgets( $feedaty_widget_data,'leftColumnProduct' );
-
-        return $this->fetchTemplate('feedaty-template-product.tpl');
+        return $this->renderWidgets($feedaty_widget_data, 'leftColumnProduct', 'feedaty-template-product.tpl');
 
     }
 
@@ -401,17 +376,11 @@ class Feedaty extends Module
 
             $feedaty_widget_data['product'] = $feedatyGenerateElements->fdGenerateProductWidget($product_id);
 
-            $this->context->smarty->assign(
-                'product_widget_js_path',
-                _MODULE_DIR_ . 'feedaty/views/js/feedaty-widget-product.js'
-            );
 
 
         }
 
-        $this->feedatySmartyWidgets($feedaty_widget_data,'rightColumnProduct');
-
-        return $this->fetchTemplate('feedaty-template-product.tpl');
+        return $this->renderWidgets($feedaty_widget_data, 'rightColumnProduct', 'feedaty-template-product.tpl');
 
     }
 
@@ -429,16 +398,10 @@ class Feedaty extends Module
 
             $feedaty_widget_data['product'] = $feedatyGenerateElements->fdGenerateProductWidget($product_id);
 
-            $this->context->smarty->assign(
-                'product_widget_js_path',
-                _MODULE_DIR_ . 'feedaty/views/js/feedaty-widget-product.js'
-            );
 
         }
 
-        $this->feedatySmartyWidgets($feedaty_widget_data,'productButtons');
-
-        return $this->fetchTemplate('feedaty-template-product.tpl');
+        return $this->renderWidgets($feedaty_widget_data, 'productButtons', 'feedaty-template-product.tpl');
 
     }
 
@@ -466,16 +429,10 @@ class Feedaty extends Module
 
             $feedaty_widget_data['product'] = $feedatyGenerateElements->fdGenerateProductWidget($product_id);
 
-            $this->context->smarty->assign(
-                'product_widget_js_path',
-                _MODULE_DIR_ . 'feedaty/views/js/feedaty-widget-product.js'
-            );
 
         }
 
-        $this->feedatySmartyWidgets($feedaty_widget_data,'ProductAdditionalInfo');
-
-        $html = $this->fetchTemplate('feedaty-template-product.tpl');
+        $html = $this->renderWidgets($feedaty_widget_data, 'ProductAdditionalInfo', 'feedaty-template-product.tpl');
 
         // Get product microdata
         if ( $microdata_enabled == 1 && version_compare(_PS_VERSION_, '1.7.8', '<') ) {
@@ -575,11 +532,11 @@ class Feedaty extends Module
 
         if( $carousel_product_enabled == 1 ) {
 
-            $this->smarty->assign('feedaty_widget_data' , $feedatyGenerateElements->fdGenerateCarouselProductWidget($product_id) );
-
-            // Finally retrive template
-            $html .= $this->fetchTemplate('product-carousel.tpl');
-
+            $html .= $this->renderWidgets(
+                ['carouselproduct' => $feedatyGenerateElements->fdGenerateCarouselProductWidget($product_id)],
+                'footerProduct',
+                'product-carousel.tpl'
+            );
         }
 
 
@@ -610,6 +567,16 @@ class Feedaty extends Module
                 Configuration::get('feedaty_widget_carouselproduct_enabled')
             )
         ) {
+
+            if ($this->requiresMediaConsent()) {
+                $this->context->controller->registerJavascript(
+                    'module-feedaty-consent',
+                    'modules/feedaty/views/js/feedaty-consent.js',
+                    ['position' => 'bottom', 'priority' => 200]
+                );
+
+                return;
+            }
 
             $url = "https://widget.feedaty.com/v3.0.0/js/2021/" . $merchant . "/feedaty.min.js";
 
@@ -748,6 +715,10 @@ class Feedaty extends Module
         if (Tools::isSubmit('submitModule') && Tools::getValue('export') != 'csv' && Tools::getValue('send') != "diagnosys" )
         {
 
+            $consent = Tools::getValue('feedaty_media_consent', null);
+            if ($consent !== null && !in_array($consent, ['0', '1'], true)) {
+                return $this->displayError($this->l('Invalid external media preference.'));
+            }
             $code = Tools::getValue('code', '');
             $secret = Tools::getValue('secret', '');
             $replace = is_string($secret) && $secret !== '' && strpos($secret, '********') !== 0;
@@ -755,6 +726,9 @@ class Feedaty extends Module
                 || !is_string($secret) || ($replace && !preg_match('/^[!-~]{1,512}$/D', $secret))
                 || (!$replace && ($code !== (string) Configuration::get('feedaty_code') || !Configuration::get('feedaty_secret')))) {
                 return $this->displayError($this->l('Check the merchant code and enter a new secret when changing accounts.'));
+            }
+            if ($consent !== null && !Configuration::updateValue(self::MEDIA_CONSENT, (int) $consent)) {
+                return $this->displayError($this->l('Could not save the external media preference.'));
             }
             Configuration::updateValue('feedaty_code', $code);
             if ($replace) {
@@ -846,6 +820,7 @@ class Feedaty extends Module
         }
 
         /* Some var for smarty used on template */
+        $feedaty['respect_media_consent'] = $this->mediaConsentEnabled();
         $feedaty['edition_warning'] = $this->description;
         $feedaty['edition_version'] = $this->version;
         $feedaty['email_default'] = Configuration::get('PS_SHOP_EMAIL');
@@ -1038,19 +1013,57 @@ class Feedaty extends Module
 
     }
 
-    /**
-    * Function feedatySmartyWidgets() - Assign smarty var for widget template
-    *
-    * @param $feedaty_widget_data - the html embed code for widget
-    * @param $feedaty_microdata - the microdata html
-    * @param $position - position of widget
-    */
-    private function feedatySmartyWidgets( $feedaty_widget_data, $position ) {
+    /** Default to enabled on upgrades and fresh installations. */
+    private function mediaConsentEnabled(): bool
+    {
+        return !in_array(Configuration::get(self::MEDIA_CONSENT), ['0', 0], true);
+    }
 
-        $this->smarty->assign( 'feedaty_widget_data', $feedaty_widget_data );
+    /** Resolve the active shop integration without loading the banner module. */
+    private function requiresMediaConsent(): bool
+    {
+        return $this->mediaConsentEnabled() && Module::isEnabled('artcokiechoicespro');
+    }
 
-        $this->smarty->assign( 'feedaty_widget_pos', $position );
+    /** Keep visitor-specific consent decisions out of shared page caches. */
+    private function renderWidgets(array $widgets, string $position, string $template): string
+    {
+        if (!array_filter($widgets)) {
+            return '';
+        }
+        if ($this->requiresMediaConsent()) {
+            $merchant = Configuration::get('feedaty_code');
+            if (!is_string($merchant) || !preg_match('/^[a-zA-Z0-9_-]{1,80}$/D', $merchant)) {
+                return '';
+            }
+            require_once __DIR__ . '/lib/FeedatyConsentWidget.php';
+            $pending = [];
+            foreach ($widgets as $markup) {
+                if (is_string($markup)) {
+                    $attributes = FeedatyConsentWidget::attributes($markup);
+                    if ($attributes) {
+                        $pending[] = $attributes;
+                    }
+                }
+            }
+            if (!$pending) {
+                return '';
+            }
+            $this->smarty->assign([
+                'feedaty_pending' => $pending,
+                'feedaty_merchant' => $merchant,
+            ]);
 
+            return $this->fetchTemplate('views/templates/hook/feedaty-consent.tpl');
+        }
+
+        $this->smarty->assign([
+            'feedaty_widget_data' => $widgets['carouselproduct'] ?? $widgets,
+            'feedaty_widget_pos' => $position,
+            'product_widget_js_path' => _MODULE_DIR_ . 'feedaty/views/js/feedaty-widget-product.js',
+        ]);
+
+        return $this->fetchTemplate($template);
     }
 
     /**

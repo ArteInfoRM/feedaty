@@ -32,6 +32,13 @@
             <!-- merchant code and merchant secret-->
             <div class="lf_clm col-lg-4">
 
+                <label for="feedaty-media-consent">{l s='Respect external media consent' mod='feedaty'}</label>
+                <select id="feedaty-media-consent" name="feedaty_media_consent" required>
+                    <option value="1"{if $respect_media_consent} selected{/if}>{l s='Yes' mod='feedaty'}</option>
+                    <option value="0"{if !$respect_media_consent} selected{/if}>{l s='No' mod='feedaty'}</option>
+                </select>
+                <p class="help-block">{l s='When Art Cookie Choices Pro is active, external widgets wait for external media consent. If the permission is unavailable, widgets stay blocked. Without an active banner module, standard loading applies.' mod='feedaty'}</p>
+
                 <h1>{l s='Merchant Code:' mod='feedaty'}</h1>
                 <input required id="Text1" type="text" name="code" maxlength="80" pattern="[A-Za-z0-9_\-]+" value="{$data.code|escape:'htmlall':'UTF-8'}" />
                 <div class="clearfix"></div>
